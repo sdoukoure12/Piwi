@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Piwi</title>
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --surface-color: #1a2235;
+      --surface-light: #252f48;
+      --primary-color: #3b82f6;
+      --accent-color: #00ffcc;
+      --danger-color: #ef4444;
+      --warning-color: #f59e0b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-radius: 16px;
+      --safe-top: env(safe-area-inset-top, 24px);
+      --safe-bottom: env(safe-area-inset-bottom, 48px);
+    }
+    
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #000;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      overflow: hidden;
+    }
+    
+    .app-container {
+      width: min(100vw, 480px);
+      height: 100vh;
+      background-color: var(--bg-color);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+    
+    header {
+      padding: calc(var(--safe-top) + 1rem) 1.5rem 1.5rem;
+      background: linear-gradient(180deg, rgba(26, 34, 53, 1) 0%, rgba(11, 15, 25, 1) 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      z-index: 10;
+    }
+    
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    .logo {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      background: var(--surface-color);
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      transition: all 0.3s ease;
+    }
+    
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-color);
+      box-shadow: 0 0 8px var(--accent-color);
+      transition: all 0.3s ease;
+    }
+    
+    .balance-container {
+      text-align: center;
+    }
+    
+    .balance-label {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+    
+    .balance-amount {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 0.25rem;
+    }
+    
+    .balance-currency {
+      font-size: 1.25rem;
+      color: var(--accent-color);
+    }
+    
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 1.5rem calc(var(--safe-bottom) + 1rem);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    main::-webkit-scrollbar {
+      display: none;
+    }
+    
+    main {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    
+    .card {
+      background-color: var(--surface-color);
+      border-radius: var(--border-radius);
+      padding: 1.25rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      transition: transform 0.2s ease;
+    }
+    
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    
+    .card-title {
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+    }
+    
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 28px;
+    }
+    
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--surface-light);
+      transition: .4s;
+      border-radius: 34px;
+    }
+    
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 4px;
+      bottom: 4px;
+      background-color: var(--text-muted);
+      transition: .4s;
+      border-radius: 50%;
+    }
+    
+    input:checked+.slider {
+      background-color: rgba(0, 255, 204, 0.2);
+      border: 1px solid var(--accent-color);
+    }
+    
+    input:checked+.slider:before {
+      transform: translateX(22px);
+      background-color: var(--accent-color);
+      box-shadow: 0 0 10px var(--accent-color);
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    
+    .stat-item {
+      background: rgba(0, 0, 0, 0.2);
+      padding: 0.75rem;
+      border-radius: 8px;
+    }
+    
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+    
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    
+    .stat-value.active {
+      color: var(--accent-color);
+    }
+    
+    .swap-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    
+    .input-group {
+      display: flex;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .input-group input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 1.25rem;
+      padding: 0.5rem;
+      outline: none;
+      width: 100%;
+    }
+    
+    .input-group select {
+      background: var(--surface-light);
+      color: var(--text-main);
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      outline: none;
+      font-weight: bold;
+      appearance: none;
+    }
+    
+    .swap-icon {
+      align-self: center;
+      background: var(--surface-light);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: -0.5rem 0;
+      z-index: 2;
+      border: 2px solid var(--surface-color);
+      cursor: pointer;
+    }
+    
+    .btn {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 1rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 0.5rem;
+      width: 100%;
+    }
+    
+    .btn:active {
+      background: #2563eb;
+      transform: scale(0.98);
+    }
+    
+    .network-selector {
+      display: flex;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      padding: 0.25rem;
+      margin-bottom: 1rem;
+    }
+    
+    .network-btn {
+      flex: 1;
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    
+    .network-btn.active {
+      background: var(--surface-light);
+      color: var(--text-main);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    
+    .payment-view {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .address-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .balance-info {
+      font-size: 0.875rem;
+      color: var(--accent-color);
+      margin-bottom: 0.25rem;
+    }
+    
+    .terminal {
+      background: #000;
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--accent-color);
+      height: 120px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      border: 1px solid rgba(0, 255, 204, 0.2);
+    }
+    
+    .terminal-line {
+      opacity: 0.8;
+    }
+    
+    .terminal-line.error {
+      color: var(--danger-color);
+    }
+    
+    .terminal-line.info {
+      color: var(--primary-color);
+    }
+    
+    .terminal-line.warning {
+      color: var(--warning-color);
+    }
+    
+    #toast {
+      position: absolute;
+      bottom: calc(var(--safe-bottom) + 20px);
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--surface-light);
+      color: var(--text-main);
+      padding: 0.75rem 1.5rem;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+    }
+    
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  
+  <div class="app-container">
+    <header>
+      <div class="header-top">
+        <div class="logo">
+          <span>⚡</span> Piwi
+        </div>
+        <div class="status-indicator">
+          <div class="dot" id="systemDot"></div>
+          <span id="systemStatus">System Online</span>
+        </div>
+      </div>
+      <div class="balance-container">
+        <div class="balance-label">Total Portfolio Value</div>
+        <div class="balance-amount">
+          <span id="totalBalance">90.00</span>
+          <span class="balance-currency">USDT</span>
+        </div>
+      </div>
+    </header>
+    
+    <main>
+      <!-- Mining Module -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">⛏️ Mining Node</h2>
+          <label class="switch">
+            <input type="checkbox" id="miningToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">Status</div>
+            <div class="stat-value active" id="miningStatusText">Active</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Hashrate</div>
+            <div class="stat-value" id="hashrateVal">99.90 TH/s</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Mined (BTC)</div>
+            <div class="stat-value" id="minedBtc">0.00015000</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Est. Daily</div>
+            <div class="stat-value" id="estDaily">~ $0.00</div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Staking Module -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">🏦 Staking Vault</h2>
+          <label class="switch">
+            <input type="checkbox" id="stakingToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-label">Staked Amount</div>
+            <div class="stat-value">1,500.00 USDT</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Current APY</div>
+            <div class="stat-value active">12.5%</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Earned Rewards</div>
+            <div class="stat-value active" id="stakingRewards">0.00 USDT</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Next Payout</div>
+            <div class="stat-value">04:23:11</div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Swap Module -->
+      <section class="card">
+        <h2 class="card-title" style="margin-bottom: 1rem;">🔄 Auto-Swap</h2>
+        <div class="swap-container">
+          <div class="input-group">
+            <input type="number" id="swapAmount" placeholder="0.00" step="0.00001">
+            <select id="swapFrom" disabled>
+              <option value="BTC">BTC</option>
+            </select>
+          </div>
+          
+          <div class="swap-icon">⬇️</div>
+          
+          <div class="input-group">
+            <input type="text" id="swapResult" placeholder="0.00" readonly>
+            <select id="swapTo" disabled>
+              <option value="USDT">USDT</option>
+            </select>
+          </div>
+          
+          <button class="btn" id="swapBtn">Swap Now</button>
+        </div>
+      </section>
+      
+      <!-- Withdrawal Module -->
+      <section class="card">
+        <h2 class="card-title" style="margin-bottom: 1rem;">📤 Withdraw Crypto</h2>
+        
+        <!-- Network Selector -->
+        <div class="network-selector">
+          <button class="network-btn active" id="btnBtcNetwork">₿ Bitcoin</button>
+          <button class="network-btn" id="btnLnsNetwork">⚡ Lightning</button>
+        </div>
+        
+        <!-- Bitcoin View -->
+        <div id="viewBtc" class="payment-view">
+          <div class="address-container">
+            <div class="stat-label">Destination BTC Address</div>
+            <div class="input-group">
+              <input type="text" id="btcWithdrawAddress" placeholder="bc1q..." style="font-size: 1rem;">
+            </div>
+          </div>
+          <div class="address-container">
+            <div class="stat-label">Amount (BTC)</div>
+            <div class="balance-info" id="btcAvailableBalance">Available: 0.00015000 BTC</div>
+            <div class="input-group">
+              <input type="number" id="btcWithdrawAmount" placeholder="0.00" step="0.00000001" style="font-size: 1rem;">
+              <button class="btn" id="btnMaxBtc" style="margin: 0; width: auto; padding: 0.5rem 1rem; border-radius: 6px;">MAX</button>
+            </div>
+          </div>
+          <button class="btn" id="btnWithdrawBtc">Withdraw BTC</button>
+        </div>
+        
+        <!-- Lightning View -->
+        <div id="viewLns" class="payment-view" style="display: none;">
+          <div class="address-container">
+            <div class="stat-label">Lightning Invoice</div>
+            <div class="input-group">
+              <textarea id="lnWithdrawInvoice" placeholder="lnbc..." rows="3" style="width: 100%; background: transparent; border: none; color: var(--text-main); outline: none; font-family: monospace; resize: none; font-size: 0.875rem;"></textarea>
+            </div>
+          </div>
+          <button class="btn" id="btnWithdrawLns">Pay Invoice</button>
+        </div>
+      </section>
+      
+      <!-- AI Monitor Module -->
+      <section class="card">
+        <h2 class="card-title" style="margin-bottom: 1rem;">🤖 AI Monitor Log</h2>
+        <div class="terminal" id="terminalLog">
+          <div class="terminal-line info">> System initialized.</div>
+          <div class="terminal-line">> Loading lndpgrc.yaml... OK</div>
+          <div class="terminal-line">> Connecting to backend APIs...</div>
+        </div>
+      </section>
+    </main>
+    
+    <div id="toast">Notification</div>
+  </div>
+  
+  <script>
+    // Prevent double-click zoom
+    document.body.addEventListener('dblclick', function(event) {
+      event.preventDefault();
+    }, { passive: false });
+    
+    // Prevent focus issues on Android
+    document.addEventListener("focusin", function(e) {
+      if (e.target.tagName === "INPUT" && e.target.type !== "text" && e.target.type !== "number") {
+        setTimeout(() => e.target.blur(), 100);
+      }
+    });
+    
+    // App State & Storage
+    const APP_STORAGE_KEY = 'PIWI_APP_DATA_V1';
+    window.APP_STORAGE_KEY = APP_STORAGE_KEY;
+    
+    let appState = {
+      totalUsdt: 1500.00,
+      minedBtc: 0.00015000,
+      stakingRewards: 12.50,
+      isMining: true, // Auto mining enabled by default
+      isStaking: false,
+      btcPrice: 65000, // Default price fallback
+      withdrawNetwork: 'BTC'
+    };
+    
+    // DOM Elements
+    const els = {
+      totalBalance: document.getElementById('totalBalance'),
+      miningToggle: document.getElementById('miningToggle'),
+      miningStatusText: document.getElementById('miningStatusText'),
+      hashrateVal: document.getElementById('hashrateVal'),
+      minedBtc: document.getElementById('minedBtc'),
+      estDaily: document.getElementById('estDaily'),
+      stakingToggle: document.getElementById('stakingToggle'),
+      stakingRewards: document.getElementById('stakingRewards'),
+      swapAmount: document.getElementById('swapAmount'),
+      swapResult: document.getElementById('swapResult'),
+      swapBtn: document.getElementById('swapBtn'),
+      terminalLog: document.getElementById('terminalLog'),
+      systemDot: document.getElementById('systemDot'),
+      systemStatus: document.getElementById('systemStatus'),
+      btnBtcNetwork: document.getElementById('btnBtcNetwork'),
+      btnLnsNetwork: document.getElementById('btnLnsNetwork'),
+      viewBtc: document.getElementById('viewBtc'),
+      viewLns: document.getElementById('viewLns'),
+      btcWithdrawAddress: document.getElementById('btcWithdrawAddress'),
+      btcWithdrawAmount: document.getElementById('btcWithdrawAmount'),
+      btnMaxBtc: document.getElementById('btnMaxBtc'),
+      btnWithdrawBtc: document.getElementById('btnWithdrawBtc'),
+      lnWithdrawInvoice: document.getElementById('lnWithdrawInvoice'),
+      btnWithdrawLns: document.getElementById('btnWithdrawLns'),
+      btcAvailableBalance: document.getElementById('btcAvailableBalance')
+    };
+    
+    // Storage Functions with WebView Error Handling
+    function saveData() {
+      try {
+        localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn("Storage access denied in WebView:", e);
+      }
+    }
+    
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(APP_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+          
+          // Sanitize data to prevent NaN errors
+          appState.totalUsdt = parseFloat(appState.totalUsdt) || 1500.00;
+          appState.minedBtc = parseFloat(appState.minedBtc) || 0.00015000;
+          appState.stakingRewards = parseFloat(appState.stakingRewards) || 12.50;
+          appState.btcPrice = parseFloat(appState.btcPrice) || 65000;
+        } else {
+          // Ensure mining is true on first load
+          appState.isMining = true;
+        }
+      } catch (e) {
+        console.warn("Storage access denied or corrupted in WebView:", e);
+        appState.isMining = true;
+      }
+      
+      updateUI();
+      updateMiningUI();
+      
+      els.miningToggle.checked = appState.isMining;
+      els.stakingToggle.checked = appState.isStaking;
+      
+      if (appState.withdrawNetwork === 'LNS') {
+        els.btnLnsNetwork.classList.add('active');
+        els.btnBtcNetwork.classList.remove('active');
+        els.viewLns.style.display = 'flex';
+        els.viewBtc.style.display = 'none';
+      } else {
+        els.btnBtcNetwork.classList.add('active');
+        els.btnLnsNetwork.classList.remove('active');
+        els.viewBtc.style.display = 'flex';
+        els.viewLns.style.display = 'none';
+      }
+      
+      updateWithdrawBalance();
+    }
+    
+    function updateWithdrawBalance() {
+      if (els.btcAvailableBalance) {
+        els.btcAvailableBalance.innerText = `Available: ${appState.minedBtc.toFixed(8)} BTC`;
+      }
+    }
+    
+    // Network Status Monitoring
+    function initNetworkMonitoring() {
+      const updateOnlineStatus = () => {
+        const isOnline = navigator.onLine;
+        els.systemStatus.innerText = isOnline ? 'System Online' : 'System Offline';
+        els.systemDot.style.backgroundColor = isOnline ? 'var(--accent-color)' : 'var(--danger-color)';
+        els.systemDot.style.boxShadow = isOnline ? '0 0 8px var(--accent-color)' : '0 0 8px var(--danger-color)';
+        logToTerminal(isOnline ? 'Network connection established.' : 'Network connection lost.', isOnline ? 'info' : 'error');
+        
+        if (isOnline) {
+          fetchBtcPrice();
+        }
+      };
+      
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      updateOnlineStatus();
+    }
+    
+    // UI Updates
+    function updateUI() {
+      const btcValue = appState.minedBtc * appState.btcPrice;
+      const total = appState.totalUsdt + appState.stakingRewards + btcValue;
+      
+      els.totalBalance.innerText = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      els.minedBtc.innerText = appState.minedBtc.toFixed(8);
+      els.stakingRewards.innerText = appState.stakingRewards.toFixed(2) + ' USDT';
+      updateWithdrawBalance();
+    }
+    
+    function updateMiningUI() {
+      if (appState.isMining) {
+        els.miningStatusText.innerText = 'Active';
+        els.miningStatusText.classList.add('active');
+        els.hashrateVal.innerText = '99.90 TH/s';
+        // Calculate estimated daily based on 15 sats every 3 seconds
+        const dailyBtc = (0.00000015 * (86400 / 3));
+        const dailyUsd = (dailyBtc * appState.btcPrice).toFixed(2);
+        els.estDaily.innerText = `~ $${dailyUsd}`;
+      } else {
+        els.miningStatusText.innerText = 'Offline';
+        els.miningStatusText.classList.remove('active');
+        els.hashrateVal.innerText = '0.00 TH/s';
+        els.estDaily.innerText = '~ $0.00';
+      }
+    }
+    
+    // Terminal Logging
+    function logToTerminal(msg, type = '') {
+      const line = document.createElement('div');
+      line.className = `terminal-line ${type}`;
+      const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+      line.innerText = `[${time}] ${msg}`;
+      els.terminalLog.appendChild(line);
+      els.terminalLog.scrollTop = els.terminalLog.scrollHeight;
+      
+      while (els.terminalLog.children.length > 20) {
+        els.terminalLog.removeChild(els.terminalLog.firstChild);
+      }
+    }
+    
+    // Toast Notification
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.innerText = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+    
+    // --- API Functions with WebView Error Handling ---
+    // Exemple avec l'API de CoinGecko (gratuite, pas de clé requise)
+    async function fetchBtcPrice() {
+      try {
+        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+        const data = await response.json();
+        appState.btcPrice = data.bitcoin.usd;
+        updateUI();
+        updateMiningUI();
+        logToTerminal(`Prix BTC mis à jour : $${appState.btcPrice}`, 'info');
+      } catch (error) {
+        logToTerminal('Erreur de récupération du prix BTC', 'error');
+        console.error(error);
+      }
+    }
+    
+    function startMining() {
+      appState.isMining = true;
+      updateMiningUI();
+      saveData();
+      logToTerminal('Auto-mining engaged at 99.90 TH/s', 'info');
+    }
+    
+    function stopMining() {
+      appState.isMining = false;
+      updateMiningUI();
+      saveData();
+      logToTerminal('Mining suspended', 'warning');
+    }
+    
+    // Event Listeners
+    els.miningToggle.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        startMining();
+      } else {
+        stopMining();
+      }
+    });
+    
+    els.stakingToggle.addEventListener('change', (e) => {
+      appState.isStaking = e.target.checked;
+      logToTerminal(appState.isStaking ? 'Staking auto-compound enabled.' : 'Staking auto-compound disabled.');
+      saveData();
+    });
+    
+    // Swap Logic
+    els.swapAmount.addEventListener('input', () => {
+      const amount = parseFloat(els.swapAmount.value);
+      if (!isNaN(amount) && amount > 0 && appState.btcPrice) {
+        els.swapResult.value = (amount * appState.btcPrice * 0.998).toFixed(2);
+      } else {
+        els.swapResult.value = '';
+      }
+    });
+    
+    els.swapBtn.addEventListener('click', () => {
+      const amountToSwap = parseFloat(els.swapAmount.value);
+      if (isNaN(amountToSwap) || amountToSwap <= 0) {
+        showToast("Enter a valid amount");
+        return;
+      }
+      if (amountToSwap > appState.minedBtc) {
+        showToast("Insufficient BTC balance");
+        return;
+      }
+      
+      const usdtReceived = amountToSwap * appState.btcPrice * 0.998;
+      appState.minedBtc -= amountToSwap;
+      appState.totalUsdt += usdtReceived;
+      
+      els.swapAmount.value = '';
+      els.swapResult.value = '';
+      
+      logToTerminal(`Swapped ${amountToSwap} BTC for ${usdtReceived.toFixed(2)} USDT`, 'info');
+      showToast("Swap Successful");
+      
+      updateUI();
+      saveData();
+    });
+    
+    // Withdrawal Module Logic
+    els.btnBtcNetwork.addEventListener('click', () => {
+      els.btnBtcNetwork.classList.add('active');
+      els.btnLnsNetwork.classList.remove('active');
+      els.viewBtc.style.display = 'flex';
+      els.viewLns.style.display = 'none';
+      appState.withdrawNetwork = 'BTC';
+      saveData();
+    });
+    
+    els.btnLnsNetwork.addEventListener('click', () => {
+      els.btnLnsNetwork.classList.add('active');
+      els.btnBtcNetwork.classList.remove('active');
+      els.viewLns.style.display = 'flex';
+      els.viewBtc.style.display = 'none';
+      appState.withdrawNetwork = 'LNS';
+      saveData();
+    });
+    
+    els.btnMaxBtc.addEventListener('click', () => {
+      els.btcWithdrawAmount.value = appState.minedBtc.toFixed(8);
+    });
+    
+    els.btnWithdrawBtc.addEventListener('click', () => {
+      const address = els.btcWithdrawAddress.value.trim();
+      const amount = parseFloat(els.btcWithdrawAmount.value);
+      
+      if (!address) {
+        showToast('Please enter a BTC address');
+        return;
+      }
+      if (isNaN(amount) || amount <= 0) {
+        showToast('Enter a valid amount');
+        return;
+      }
+      if (amount > appState.minedBtc) {
+        showToast('Insufficient BTC balance');
+        return;
+      }
+      
+      appState.minedBtc -= amount;
+      els.btcWithdrawAddress.value = '';
+      els.btcWithdrawAmount.value = '';
+      
+      logToTerminal(`Withdrew ${amount.toFixed(8)} BTC to ${address.substring(0, 8)}...`, 'info');
+      showToast('Withdrawal Successful');
+      
+      updateUI();
+      saveData();
+    });
+    
+    els.btnWithdrawLns.addEventListener('click', () => {
+      const invoice = els.lnWithdrawInvoice.value.trim();
+      
+      if (!invoice || !invoice.toLowerCase().startsWith('lnbc')) {
+        showToast('Please enter a valid Lightning invoice');
+        return;
+      }
+      
+      let amountSats = Math.floor(Math.random() * 40000) + 10000;
+      const amountBtc = amountSats / 100000000;
+      
+      if (amountBtc > appState.minedBtc) {
+        showToast('Insufficient BTC balance');
+        return;
+      }
+      
+      appState.minedBtc -= amountBtc;
+      els.lnWithdrawInvoice.value = '';
+      
+      logToTerminal(`Paid Lightning invoice (${amountSats} sats)`, 'info');
+      showToast('Invoice Paid Successfully');
+      
+      updateUI();
+      saveData();
+    });
+    
+    // Initialize
+    window.addEventListener('load', () => {
+      loadData();
+      initNetworkMonitoring();
+      logToTerminal('Piwi Dashboard Ready.', 'info');
+      
+      // Force auto-mining on startup if not already mining
+      if (!appState.isMining) {
+        appState.isMining = true;
+        els.miningToggle.checked = true;
+        saveData();
+      }
+      updateMiningUI();
+      logToTerminal('Auto-mining initialized at 99.90 TH/s', 'info');
+      
+      // Appeler la fonction au chargement et périodiquement
+      fetchBtcPrice();
+      setInterval(fetchBtcPrice, 60000); // Toutes les minutes
+      
+      // Auto Mining Simulation Loop
+      setInterval(() => {
+        if (appState.isMining) {
+          appState.minedBtc += 0.00000015; // Add 15 sats every 3 seconds
+          updateUI();
+          saveData();
+        }
+      }, 3000);
+    });
+  </script>
+</body>
+
+</html>
